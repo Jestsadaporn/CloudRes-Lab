@@ -6,6 +6,10 @@ The business scenario is a small company that needs an accessible service, secur
 
 **Current scope:** a local demo application and its tests. Azure deployment, containers, infrastructure automation, and monitoring are planned learning work; they are not implemented in this repository.
 
+The application is **FixFlow**, a fictional computer repair shop from the Notion Step 1 scenario. Its Thai single-page website presents repair, system setup, and hardware upgrade services, the service process, FAQs, and an example external contact link. It extends the original demo using the same Node.js server and HTTP endpoints.
+
+Read the Thai [Roadmap and Demo App scope summary](docs/roadmap-summary.md) for the 12 planned steps and the handoff between application work and the owner's infrastructure learning work.
+
 ## Current architecture and capabilities
 
 ```text
@@ -15,13 +19,14 @@ Browser or curl -> HTTP -> Node.js application (0.0.0.0:PORT)
                           `-- GET /health     JSON application liveness
 ```
 
-- Responsive page displaying **Cloud Lab is running** and the lab's purpose.
+- Responsive Thai **FixFlow** website with service information, section navigation, and keyboard-accessible FAQ disclosure controls.
+- External contact button links to `https://example.com/` and is clearly labeled as a demonstration. It does not send a message, accept a repair booking, or contact a real shop.
 - `GET /health` returns HTTP `200`, `Content-Type: application/json`, and `{"status":"ok"}`.
 - Binds to `0.0.0.0`; `PORT` defaults to `3000` and can be overridden.
 - Uses only Node.js built-in modules, with no runtime or test dependencies, external fonts, or third-party assets.
 - Supports `HEAD` for the documented routes; unknown routes return `404` and unsupported methods on known routes return `405`.
 
-The page's headline is static text returned by the application. It is not a live monitoring dashboard. `/health` confirms only that this application can respond to an HTTP request. It does **not** verify the VM, network, reverse proxy, security controls, other services, or the health of the entire infrastructure. It does not collect metrics or send alerts.
+The shop, services, and website copy are fictional sample content. `/health` confirms only that this application can respond to an HTTP request. It does **not** verify shop opening hours, the external contact link, the VM, network, reverse proxy, security controls, other services, or the health of the entire infrastructure. It does not collect metrics or send alerts.
 
 ## Run locally
 
@@ -45,6 +50,20 @@ Then open <http://localhost:8080>. `PORT` accepts whole numbers from `0` to `655
 
 Binding to `0.0.0.0` prepares the process for later container use and allows access through the machine's network interfaces where firewall rules permit. Use `localhost` in the local browser. Network exposure and HTTPS must be designed before a cloud deployment.
 
+## Application handoff
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP listening port; whole number from `0` to `65535` |
+
+No other application environment variables or secrets are required. There is no database, login, booking backend, or persistent application data.
+
+Startup URLs are printed to standard output. Invalid configuration, listener failures, and unexpected request errors are printed to standard error. View these messages in the terminal running `npm start`; stop with `Ctrl+C`. The application does not write log files or log every request. The owner can connect process logs to their chosen infrastructure tooling later.
+
+Website content and the example contact destination are in `public/index.html`; styling and the decorative laptop illustration are local CSS in `public/styles.css`. To use a real contact destination later, replace the `https://example.com/` URL and update its sample label, accessible new-tab description, and explanatory note together. The current example does not require a real contact channel.
+
+The assistant's delivery covers the demo application, its documentation, and application verification. The owner implements Docker, Compose, Nginx, network/security, monitoring/alerts, failure/recovery exercises, Azure, Terraform, cost control, and cleanup as their own learning work.
+
 ## Test locally
 
 With the application running on the default port:
@@ -54,7 +73,7 @@ curl -i http://localhost:3000/
 curl -i http://localhost:3000/health
 ```
 
-Expected: the page returns `200` and HTML containing `Cloud Lab is running`; `/health` returns `200` and `{"status":"ok"}`. Substitute your chosen port when needed.
+Expected: the page returns `200` and HTML with a title beginning `FixFlow`; `/health` returns `200` and `{"status":"ok"}`. An unknown path such as `/not-found` returns `404`. Substitute your chosen port when needed.
 
 Run the automated HTTP integration tests separately:
 
@@ -62,7 +81,7 @@ Run the automated HTTP integration tests separately:
 npm test
 ```
 
-The tests launch temporary application processes on operating-system-assigned ports and stop them afterward. They check the page and stylesheet, JSON liveness, method and route handling, binding to all IPv4 interfaces, and invalid configuration. For a visual check, open the page at desktop and mobile widths and check readability, layout, and keyboard focus on the health endpoint link.
+The tests launch temporary application processes on operating-system-assigned ports and stop them afterward. They check the FixFlow page and stylesheet, JSON liveness, method and route handling, binding to all IPv4 interfaces, and invalid configuration. For a visual check, open the page at desktop and mobile widths, navigate the section links, expand the FAQs, and use Tab/Enter to check keyboard focus and operation. The example contact button opens an external placeholder in a new tab; it is not a working shop contact.
 
 ## Repository structure
 
@@ -71,8 +90,10 @@ The tests launch temporary application processes on operating-system-assigned po
 |-- .gitignore            Local files and secrets excluded from Git
 |-- README.md             Overview, usage, and learning roadmap
 |-- package.json          Start and test commands; no dependencies
+|-- docs/
+|   `-- roadmap-summary.md Thai summary of the Notion roadmap and app scope
 |-- public/
-|   |-- index.html        Accessible demo page
+|   |-- index.html        Thai FixFlow demo website
 |   `-- styles.css        Responsive styling
 |-- src/
 |   |-- route/
@@ -143,5 +164,6 @@ As each stage is completed, add actual architecture and network diagrams, deploy
 
 - [Project Context](https://app.notion.com/p/41decdb194c081d89cd7f40dcc89ff73)
 - [Step 1 — Infrastructure Design and Requirements](https://app.notion.com/p/420ecdb194c08100be95fea5e4a3b0b0)
+- [12-step Roadmap — Local to Azure](https://app.notion.com/p/436ecdb194c08145817bd6308ad9bd9e)
 
-The context's decision dated November 22, 2026 selects Azure; older AWS sections remain historical. Step 1 also proposes Docker/Nginx as a next step. This delivery follows the current application-only scope and leaves those infrastructure tasks to the owner. The Notion planning pages have not been changed, and completing this demo does not imply completion of an infrastructure milestone.
+The context's decision dated November 22, 2026 selects Azure; older AWS sections remain historical. The FixFlow website implements Step 1's sample application scenario locally. The December 14–16 roadmap still requires the owner to prove container, proxy, monitoring, recovery, and Azure work separately. The Notion planning pages have not been changed, and completing this demo does not imply completion of an infrastructure milestone.

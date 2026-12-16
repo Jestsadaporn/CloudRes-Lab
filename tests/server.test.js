@@ -34,8 +34,8 @@ test('application serves its HTTP contract on 0.0.0.0 with an assigned PORT', as
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
     const html = await response.text();
-    assert.match(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), /Cloud Lab is running/);
-    assert.match(html, /CloudRes Lab/);
+    assert.match(html, /<title>FixFlow/);
+    assert.match(html, /<html lang="th">/);
     assert.match(html, /name="viewport"/);
     const css = await fetch(`${base}/styles.css`);
     assert.equal(css.status, 200);
