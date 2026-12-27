@@ -4,13 +4,30 @@
 
 The business scenario is a small company that needs an accessible service, secure infrastructure, useful alerts, and a documented recovery process within a controlled budget.
 
-**Current scope:** a local demo application and its tests. Azure deployment, containers, infrastructure automation, and monitoring are planned learning work; they are not implemented in this repository.
+**Current scope:** this repository includes the FixFlow application, a Dockerfile, and a local Compose stack with Nginx and Uptime Kuma. The owner also reports a working public Azure VM deployment; its public configuration is not present in this checkout. Infrastructure automation and further operational work remain planned.
 
 The application is **FixFlow**, a fictional computer repair shop from the Notion Step 1 scenario. Its Thai single-page website presents repair, system setup, and hardware upgrade services, the service process, FAQs, and an example external contact link. It extends the original demo using the same Node.js server and HTTP endpoints.
 
-Read the Thai [Roadmap and Demo App scope summary](docs/roadmap-summary.md) for the 12 planned steps and the handoff between application work and the owner's infrastructure learning work.
+Read the Thai [Roadmap and Demo App scope summary](docs/roadmap-summary.md) for the original 12-step plan and application handoff. For current status, use the dated update below and its Notion sources; older summaries may describe earlier stages.
+
+Read the Thai [work and learning log](docs/work-log.md) for recorded progress, evidence, and follow-up work through December 21, 2026, starting from the Notion page “สรุปงาน step 1”.
+
+## Current status (December 22, 2026)
+
+The [Notion operational readiness update](https://app.notion.com/p/438ecdb194c080a585f9c755be1cf08f) describes a functional lab MVP when the Azure VM and services are running. This assessment is based on screenshots and the owner's reports, not live verification for this README.
+
+- Local Docker, Nginx, and Uptime Kuma were exercised. An app-stop incident produced Down/Up notifications and service recovery; the agreed detection and recovery targets still need complete timestamps and two consecutive healthy monitor checks.
+- The owner reports that the public FixFlow site, HTTPS, HTTP redirect, CSS, and `/fixflow/health` work on Azure. Certificate renewal was simulated with a successful dry run, and service recovery after a VM stop/start was reported. A dry run is not an actual certificate renewal.
+- Final evidence remains to be collected, including NSG rules and Azure monitoring and recovery results. Billing scope, the regional cost estimate, and budget alerts remain open. A monitor on the same VM cannot independently detect that VM's failure; backup/restore and high availability are not established.
+- Step 09 (Terraform and cloud-init) is next; inspect existing resources and the plan before import or apply. Azure monitoring and alerting (Step 10), maintenance and backup/restore (Step 11), and failure exercise, portfolio, and cleanup (Step 12) remain ahead. Zabbix is a separate future option.
+
+The Azure lab uses one Linux VM. The configuration recorded in Notion includes Southeast Asia, Ubuntu Server 24.04 LTS and Standard B2ls_v2; these are recorded choices, not a live inventory. Public traffic reaches Nginx over HTTPS and is forwarded to the app. The intended public paths are `/fixflow/` and `/fixflow/health`; HTTP redirects to HTTPS. SSH access is intended to use a key and a restricted administrator IP, subject to verification of the final NSG rules. The public override and certificate configuration need to be brought back into version control after review for secrets.
+
+For the local incident exercise, the agreed targets are detection within 90 seconds, notification within 120 seconds of the incident, and recovery within 5 minutes of starting recovery, followed by two healthy monitoring cycles. The recorded Down-to-Up interval alone does not establish whether those targets were met. The cost target recorded in the project is 500 THB; the actual costs, billing scope, and alerts still need confirmation.
 
 ## Current architecture and capabilities
+
+The application can run directly on the host:
 
 ```text
 Browser or curl -> HTTP -> Node.js application (0.0.0.0:PORT)
@@ -48,7 +65,21 @@ PORT=8080 npm start
 
 Then open <http://localhost:8080>. `PORT` accepts whole numbers from `0` to `65535`; `0` lets the operating system select a free port, which is printed at startup and used by the integration tests. Invalid values cause startup to fail with an explanatory message. If a port is already occupied, stop the conflicting process or choose another port.
 
-Binding to `0.0.0.0` prepares the process for later container use and allows access through the machine's network interfaces where firewall rules permit. Use `localhost` in the local browser. Network exposure and HTTPS must be designed before a cloud deployment.
+Binding to `0.0.0.0` supports container use and allows access through the machine's network interfaces where firewall rules permit. Use `localhost` in the local browser.
+
+## Run the local Compose stack
+
+With Docker Engine and the Compose plugin available, from the repository root run:
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl -i http://127.0.0.1:8080/health
+```
+
+Open the website at <http://127.0.0.1:8080/> and Uptime Kuma at <http://127.0.0.1:3002/>. The local request path is browser → Nginx → app; a Kuma monitor can probe `http://nginx/health` on the Compose network. Configure the monitor and notification channel in Kuma before expecting alerts. The app has no published host port; Nginx and Kuma bind to loopback. Kuma data uses the `kuma-data` named volume.
+
+Stop the stack with `docker compose down`; this keeps the named volume. The local Compose file does not contain the Azure public TLS configuration. The owner reports a separate public override on the VM, which is not in this checkout.
 
 ## Application handoff
 
@@ -62,7 +93,7 @@ Startup URLs are printed to standard output. Invalid configuration, listener fai
 
 Website content and the example contact destination are in `public/index.html`; styling and the decorative laptop illustration are local CSS in `public/styles.css`. To use a real contact destination later, replace the `https://example.com/` URL and update its sample label, accessible new-tab description, and explanatory note together. The current example does not require a real contact channel.
 
-The assistant's delivery covers the demo application, its documentation, and application verification. The owner implements Docker, Compose, Nginx, network/security, monitoring/alerts, failure/recovery exercises, Azure, Terraform, cost control, and cleanup as their own learning work.
+The assistant's original delivery covered the demo application, its documentation, and application verification. The owner carries out infrastructure, operations, and cloud work as part of the lab.
 
 ## Test locally
 
@@ -90,8 +121,12 @@ The tests launch temporary application processes on operating-system-assigned po
 |-- .gitignore            Local files and secrets excluded from Git
 |-- README.md             Overview, usage, and learning roadmap
 |-- package.json          Start and test commands; no dependencies
+|-- Dockerfile            Application image
+|-- compose.yaml          Local app, Nginx, and Uptime Kuma stack
+|-- nginx/default.conf    Local reverse proxy configuration
 |-- docs/
-|   `-- roadmap-summary.md Thai summary of the Notion roadmap and app scope
+|   |-- roadmap-summary.md Thai summary of the original roadmap and app scope
+|   `-- work-log.md        Learning log and evidence through December 21
 |-- public/
 |   |-- index.html        Thai FixFlow demo website
 |   `-- styles.css        Responsive styling
@@ -116,45 +151,26 @@ Request flow: `server/app.js` applies the response-header middleware, calls the 
 
 No passwords, access tokens, or cloud credentials are required. Keep future secrets out of Git; ignore rules are a convenience, not a substitute for reviewing changes before committing.
 
-## Planned architecture and learning objectives
+## Roadmap and learning objectives
 
-The following is a conceptual direction, not a deployed architecture:
+The 12-step [Notion roadmap](https://app.notion.com/p/436ecdb194c08145817bd6308ad9bd9e) covers requirements and local application work, containers and proxy, monitoring and incident recovery, Azure readiness and public deployment, followed by infrastructure automation and operations. The current status and outstanding evidence are summarized above.
 
-```text
-Internet -> Azure networking and security -> Linux Azure VM
-                                            `-> Nginx -> Docker -> Demo app
-
-Provisioning: Terraform (AzureRM), with cloud-init as needed
-Operations:   Azure Monitor, logs, alerts, and application availability checks
-Cost:         Azure Cost Management, budgets, and a resource cleanup plan
-```
-
-The owner will design routing, subnets, Network Security Groups, server access, HTTPS, identity permissions, and the monitoring approach before implementation. A database is an optional future extension; the demo does not require one.
+| Step | Focus | Status from Notion, December 22 |
+| --- | --- | --- |
+| 01 | Requirements and architecture | Scope and request flow established |
+| 02 | Run the demo app locally | Owner reported completion |
+| 03 | Containerize the app | Owner reported completion; Dockerfile is in this checkout |
+| 04 | Nginx and Docker Compose | Owner reported completion; local configuration is in this checkout |
+| 05 | Local monitoring and alerting | Local Kuma and Down/Up notification exercised |
+| 06 | Incident and recovery | Recovery observed; timing targets and two healthy cycles remain to be verified |
+| 07 | Azure readiness and cost | VM used; billing, budget alerts, and regional cost estimate remain open |
+| 08 | Azure public deployment | Main checks reported successful; final security and portfolio evidence remains open |
+| 09 | Terraform and cloud-init | Next: study and inspect existing resources before import or apply |
+| 10 | Azure monitoring and alerting | Planned |
+| 11 | Maintenance, backup, and restore | Planned; restore not yet tested |
+| 12 | Failure exercise, portfolio, and cleanup | Planned |
 
 The learning focus is Linux administration, network request flow, least-privilege access, reproducible infrastructure, observability, maintenance, incident investigation, and recovery. Tool choices should follow requirements and cost limits.
-
-## Roadmap
-
-### Completed in this repository
-
-- [x] Local Node.js demo application with a responsive web page.
-- [x] Application liveness endpoint and configurable listening port.
-- [x] Automated HTTP integration tests and local usage instructions.
-
-### Planned — owner-led infrastructure and DevOps work
-
-- [ ] Finalize requirements, architecture diagram, IP/subnet plan, security design, budget, and cleanup plan.
-- [ ] Write a Dockerfile and Docker Compose configuration; build and test a container locally.
-- [ ] Configure Nginx and understand the request flow to the application.
-- [ ] Recheck Azure subscription status, credits, billing, regional availability, and estimated costs before creating resources.
-- [ ] Deploy to a Linux Azure VM with appropriate networking, access controls, and HTTPS.
-- [ ] Learn Terraform and implement repeatable Azure infrastructure using the AzureRM provider.
-- [ ] Design and test metrics/log collection, dashboards, availability checks, alerts, and notifications.
-- [ ] Document maintenance, backup, and recovery procedures.
-- [ ] Run controlled failure exercises, investigate root causes, restore service, and record measured detection/recovery times.
-- [ ] Consider CI/CD and bounded automated recovery after the manual workflow is understood.
-
-Azure Education previously showed zero available credits, and the subscription was previously shown as Disabled. Those are historical observations, not a current account check. No cloud resources or billable operations are needed for the local demo.
 
 ## Future portfolio evidence
 
@@ -165,5 +181,7 @@ As each stage is completed, add actual architecture and network diagrams, deploy
 - [Project Context](https://app.notion.com/p/41decdb194c081d89cd7f40dcc89ff73)
 - [Step 1 — Infrastructure Design and Requirements](https://app.notion.com/p/420ecdb194c08100be95fea5e4a3b0b0)
 - [12-step Roadmap — Local to Azure](https://app.notion.com/p/436ecdb194c08145817bd6308ad9bd9e)
+- [Operational readiness and project diary](https://app.notion.com/p/438ecdb194c080a585f9c755be1cf08f)
+- [Zabbix — Infrastructure Monitoring](https://app.notion.com/p/43eecdb194c081b6a130d2b66e4dde52)
 
-The context's decision dated November 22, 2026 selects Azure; older AWS sections remain historical. The FixFlow website implements Step 1's sample application scenario locally. The December 14–16 roadmap still requires the owner to prove container, proxy, monitoring, recovery, and Azure work separately. The Notion planning pages have not been changed, and completing this demo does not imply completion of an infrastructure milestone.
+The November 22, 2026 project decision selects Azure; older AWS sections are historical. The operational readiness update dated December 22 is the source for the status above; reported Azure results are separate from the files available in this checkout.
